@@ -61,8 +61,7 @@ apt-mark hold kubelet kubeadm kubectl
 
 # kubeadm init
 
-echo "$(hostname -i)  k8s-endpoint" >> /etc/hosts
-kubeadm init --kubernetes-version $K8S_MAJOR.$K8S_MINOR.$K8S_PATCH --control-plane-endpoint k8s-endpoint --pod-network-cidr=10.244.0.0/16 --skip-phases=addon/kube-proxy
+kubeadm init --kubernetes-version $K8S_MAJOR.$K8S_MINOR.$K8S_PATCH --control-plane-endpoint ${private_ip} --pod-network-cidr=10.244.0.0/16 --skip-phases=addon/kube-proxy
 mkdir -p /root/.kube
 cp -i /etc/kubernetes/admin.conf /root/.kube/config
 chown $(id -u):$(id -g) /root/.kube/config

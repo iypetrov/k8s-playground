@@ -27,7 +27,7 @@ resource "proxmox_virtual_environment_file" "user_data" {
 
   source_raw {
     file_name = "user-data.yaml"
-    data      = <<-EOF
+    data = <<-EOF
       #cloud-config
       ssh_pwauth: true
       users:
@@ -40,7 +40,9 @@ resource "proxmox_virtual_environment_file" "user_data" {
       chpasswd:
         expire: false
       runcmd:
-        - ${jsonencode(file("${path.module}/main.sh"))}
+        - ${jsonencode(templatefile("${path.module}/main.sh.tftpl", {
+    private_ip = split("/", local.private_ip)[0]
+    }))}
     EOF
   }
 }
