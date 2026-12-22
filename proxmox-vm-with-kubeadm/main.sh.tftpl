@@ -61,14 +61,13 @@ apt-mark hold kubelet kubeadm kubectl
 
 # kubeadm init
 
-kubeadm init --kubernetes-version $K8S_MAJOR.$K8S_MINOR.$K8S_PATCH --control-plane-endpoint ${private_ip} --pod-network-cidr=10.244.0.0/16 --skip-phases=addon/kube-proxy
+kubeadm init --kubernetes-version $K8S_MAJOR.$K8S_MINOR.$K8S_PATCH --control-plane-endpoint ${private_ip} --pod-network-cidr=10.244.0.0/16
 mkdir -p /root/.kube
 cp -i /etc/kubernetes/admin.conf /root/.kube/config
 chown $(id -u):$(id -g) /root/.kube/config
 export KUBECONFIG=/root/.kube/config
 
 until kubectl get --raw /readyz &>/dev/null; do sleep 5; done
-NODE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
 
 # Allow scheduling on control-plane (single-node cluster)
 kubectl taint nodes --all node-role.kubernetes.io/control-plane-
@@ -79,9 +78,6 @@ helm repo add cilium https://helm.cilium.io
 helm install cilium cilium/cilium \
     --version $CILIUM_VERSION \
     --namespace kube-system \
-    --set kubeProxyReplacement=true \
-    --set k8sServiceHost=$NODE_IP \
-    --set k8sServicePort=6443 \
     --set operator.replicas=1 \
     --set ipam.mode=kubernetes \
     --set hubble.relay.enabled=true \
