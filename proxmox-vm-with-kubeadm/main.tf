@@ -29,6 +29,16 @@ resource "proxmox_virtual_environment_file" "user_data" {
     file_name = "user-data.yaml"
     data      = <<-EOF
       #cloud-config
+      ssh_pwauth: true
+      users:
+        - name: debian
+          groups: [sudo]
+          sudo: ALL=(ALL) NOPASSWD:ALL
+          shell: /bin/bash
+          lock_passwd: false
+          plain_text_passwd: debian
+      chpasswd:
+        expire: false
       runcmd:
         - ${jsonencode(file("${path.module}/main.sh"))}
     EOF
