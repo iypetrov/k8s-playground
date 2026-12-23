@@ -31,7 +31,7 @@ curl -sL https://github.com/open-telemetry/opentelemetry-operator/releases/downl
     -o /tmp/opentelemetry-operator.yaml
 yq -i '
   select(.kind == "Deployment" and .metadata.name == "opentelemetry-operator-controller-manager").spec.template.spec.containers[0].args
-    += ["--feature-gates=+operator.networkpolicy"]
+    += ["--feature-gates=+operator.networkpolicy,+operand.networkpolicy"]
 ' /tmp/opentelemetry-operator.yaml
 kubectl apply -f /tmp/opentelemetry-operator.yaml
 
@@ -84,12 +84,18 @@ spec:
     enabled: true
   prometheusCR:
     enabled: false
-  scrapeConfigs: []
+  scrapeConfigs:
+    - job_name: otel-collector
+      scrape_interval: 30s
+      static_configs:
+        - targets: ['0.0.0.0:8888']
 ---
 apiVersion: opentelemetry.io/v1beta1
 kind: OpenTelemetryCollector
 metadata:
   name: otel
+  labels:
+    opentelemetry.io/target-allocator: otel
 spec:
   mode: statefulset
   replicas: 1
@@ -103,6 +109,7 @@ spec:
         protocols:
           grpc: {}
           http: {}
+      prometheus: {}
     exporters:
       debug: {}
     service:
