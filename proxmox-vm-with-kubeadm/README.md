@@ -35,7 +35,7 @@ yq -i '
 ' /tmp/opentelemetry-operator.yaml
 kubectl apply -f /tmp/opentelemetry-operator.yaml
 
-# Add Target Allocator to see its network policies.
+# Add Target Allocator & Collector to see their network policies.
 kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: ServiceAccount
@@ -85,10 +85,7 @@ spec:
   prometheusCR:
     enabled: false
   scrapeConfigs: []
-EOF
-
-# Create a Collector with enabled network policies
-kubectl apply -f - <<'EOF'
+---
 apiVersion: opentelemetry.io/v1beta1
 kind: OpenTelemetryCollector
 metadata:
@@ -106,9 +103,6 @@ spec:
         protocols:
           grpc: {}
           http: {}
-      prometheus:
-        config:
-          scrape_configs: []
     exporters:
       debug: {}
     service:
