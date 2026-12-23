@@ -21,16 +21,84 @@ sudo su
 
 # Install `opentelemetry-operator` + `cert-manager` (dependency).
 kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml
-kubectl apply -f https://github.com/open-telemetry/opentelemetry-operator/releases/download/v0.165.0/opentelemetry-operator.yaml
+kubectl wait --for=condition=Available --timeout=120s \
+  deployment/cert-manager-webhook \
+  deployment/cert-manager \
+  deployment/cert-manager-cainjector \
+  -n cert-manager
 
-# Create a Collector with enabled network policies.
+curl -sL https://github.com/open-telemetry/opentelemetry-operator/releases/download/v0.165.0/opentelemetry-operator.yaml \
+    -o /tmp/opentelemetry-operator.yaml
+yq -i '
+  select(.kind == "Deployment" and .metadata.name == "opentelemetry-operator-controller-manager").spec.template.spec.containers[0].args
+    += ["--feature-gates=+operator.networkpolicy"]
+' /tmp/opentelemetry-operator.yaml
+kubectl apply -f /tmp/opentelemetry-operator.yaml
+
+# Add Target Allocator to see its network policies.
+kubectl apply -f - <<'EOF'
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: otel-targetallocator
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: otel-targetallocator
+rules:
+  - apiGroups: [""]
+    resources: [services, endpoints, pods, nodes, nodes/metrics, namespaces, configmaps]
+    verbs: [get, list, watch]
+  - apiGroups: ["monitoring.coreos.com"]
+    resources: [servicemonitors, podmonitors, probes, scrapeconfigs]
+    verbs: [get, list, watch]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: [endpointslices]
+    verbs: [get, list, watch]
+  - nonResourceURLs: ["/metrics"]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: otel-targetallocator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: otel-targetallocator
+subjects:
+  - kind: ServiceAccount
+    name: otel-targetallocator
+    namespace: default
+---
+apiVersion: opentelemetry.io/v1alpha1
+kind: TargetAllocator
+metadata:
+  name: otel
+spec:
+  replicas: 2
+  serviceAccount: otel-targetallocator
+  allocationStrategy: consistent-hashing
+  networkPolicy:
+    enabled: true
+  prometheusCR:
+    enabled: false
+  scrapeConfigs: []
+EOF
+
+# Create a Collector with enabled network policies
 kubectl apply -f - <<'EOF'
 apiVersion: opentelemetry.io/v1beta1
 kind: OpenTelemetryCollector
 metadata:
   name: otel
 spec:
+  mode: statefulset
+  replicas: 1
   networkPolicy:
+    enabled: true
+  targetAllocator:
     enabled: true
   config:
     receivers:
@@ -38,12 +106,18 @@ spec:
         protocols:
           grpc: {}
           http: {}
+      prometheus:
+        config:
+          scrape_configs: []
     exporters:
       debug: {}
     service:
       pipelines:
         traces:
           receivers: [otlp]
+          exporters: [debug]
+        metrics:
+          receivers: [prometheus]
           exporters: [debug]
 EOF
 ```
