@@ -5,6 +5,11 @@ set -euo pipefail
 apt update -y
 apt install -y curl wget unzip make git vim tmux jq gnupg
 
+# yq
+YQ_VERSION="v4.53.2"
+curl -fsSL "https://github.com/mikefarah/yq/releases/download/$YQ_VERSION/yq_linux_$(dpkg --print-architecture)" -o /usr/local/bin/yq
+chmod +x /usr/local/bin/yq
+
 K8S_MAJOR="1"
 K8S_MINOR="37"
 K8S_PATCH="4"
