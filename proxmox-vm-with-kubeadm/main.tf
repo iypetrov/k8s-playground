@@ -5,10 +5,11 @@ locals {
   nic_model         = "virtio"
   disk_datastore    = "local-lvm"
   snippet_datastore = "local"
-  cores             = 2
-  memory            = 4096
+  cores             = 4
+  memory            = 8192
   disk_size         = 15
-  private_ip        = "192.168.1.18/24"
+  private_ip        = "192.168.1.19/24"
+  new_private_ip    = "192.168.1.20/24"
   gateway           = "192.168.1.1"
 }
 
@@ -41,7 +42,8 @@ resource "proxmox_virtual_environment_file" "user_data" {
         expire: false
       runcmd:
         - ${jsonencode(templatefile("${path.module}/main.sh.tftpl", {
-    private_ip = split("/", local.private_ip)[0]
+    private_ip     = split("/", local.private_ip)[0]
+    new_private_ip = split("/", local.new_private_ip)[0]
     }))}
     EOF
   }

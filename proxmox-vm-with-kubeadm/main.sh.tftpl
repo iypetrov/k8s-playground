@@ -61,7 +61,11 @@ apt-mark hold kubelet kubeadm kubectl
 
 # kubeadm init
 
-kubeadm init --kubernetes-version $K8S_MAJOR.$K8S_MINOR.$K8S_PATCH --control-plane-endpoint ${private_ip} --pod-network-cidr=10.244.0.0/16
+kubeadm init \
+  --kubernetes-version $K8S_MAJOR.$K8S_MINOR.$K8S_PATCH \
+  --control-plane-endpoint ${private_ip} \
+  --pod-network-cidr=10.244.0.0/16 \
+  --apiserver-cert-extra-sans=${new_private_ip}
 mkdir -p /root/.kube
 cp -i /etc/kubernetes/admin.conf /root/.kube/config
 chown $(id -u):$(id -g) /root/.kube/config
