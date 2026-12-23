@@ -6,7 +6,49 @@ in `opentelemetry-operator` (https://github.com/open-telemetry/opentelemetry-ope
 The issue is that `NetworkPolicies` created by the operator don't react on a change
 of the `kube-apiserver` IP addresses (operator gets the IP only at startup).
 
-To reproduce this you can follow the instructions below to change the IP address
+Before changing the IP address we should create the Kubernetes cluster and add
+`opentelemtry-operator` on it:
+
+```bash
+# Create the Proxmox VM, which will automtiacally create the cluster via `kubeadm`.
+terraform apply -auto-approve # You will be prompted to provide some credntials regarding your Proxmox setup.
+
+# SSH to the VM and switch to the root user.
+ssh debian@192.168.1.19 # Password is debian.
+
+# Switch to the root user (it is configured to interact with the cluster).
+sudo su
+
+# Install `opentelemetry-operator` + `cert-manager` (dependency).
+kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml
+kubectl apply -f https://github.com/open-telemetry/opentelemetry-operator/releases/download/v0.165.0/opentelemetry-operator.yaml
+
+# Create a Collector with enabled network policies.
+kubectl apply -f - <<'EOF'
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: otel
+spec:
+  networkPolicy:
+    enabled: true
+  config:
+    receivers:
+      otlp:
+        protocols:
+          grpc: {}
+          http: {}
+    exporters:
+      debug: {}
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          exporters: [debug]
+EOF
+```
+
+To reproduce this issue you can follow the instructions below to change the IP address
 of the VM and the `kube-apiserver` and the whole `kubeadm` setup in general from `192.168.1.19`
 to `192.168.1.20`.
 
