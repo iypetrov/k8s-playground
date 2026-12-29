@@ -17,7 +17,7 @@ terraform apply -auto-approve # You will be prompted to provide some credntials 
 ssh debian@192.168.1.19 # Password is debian.
 
 # Switch to the root user (it is configured to interact with the cluster).
-sudo su
+sudo su -
 
 # Install `opentelemetry-operator` + `cert-manager` (dependency).
 kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml
@@ -27,13 +27,24 @@ kubectl wait --for=condition=Available --timeout=120s \
   deployment/cert-manager-cainjector \
   -n cert-manager
 
-curl -sL https://github.com/open-telemetry/opentelemetry-operator/releases/download/v0.165.0/opentelemetry-operator.yaml \
-    -o /tmp/opentelemetry-operator.yaml
-yq -i '
-  select(.kind == "Deployment" and .metadata.name == "opentelemetry-operator-controller-manager").spec.template.spec.containers[0].args
-    += ["--feature-gates=+operator.networkpolicy,+operand.networkpolicy"]
-' /tmp/opentelemetry-operator.yaml
-kubectl apply -f /tmp/opentelemetry-operator.yaml
+source /etc/profile.d/go.sh
+
+git clone https://github.com/iypetrov/opentelemetry-operator.git /root/opentelemetry-operator
+cd /root/opentelemetry-operator
+git checkout fix-reconcile-collector-netpol-when-kube-apiserver-ips-changes
+
+export IMG=otel-operator:dev
+
+make manager
+nerdctl --namespace k8s.io build -t "$IMG" .
+nerdctl --namespace k8s.io images | grep otel-operator
+
+make set-image-controller IMG="$IMG"
+make add-operator-arg OPERATOR_ARG="--feature-gates=+operator.networkpolicy,+operand.networkpolicy"
+
+make deploy IMG="$IMG"
+
+cd -
 
 # Add Target Allocator & Collector to see their network policies.
 kubectl apply -f - <<'EOF'
