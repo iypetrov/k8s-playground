@@ -158,7 +158,7 @@ kubectl -n kube-system edit cm kube-proxy
 find /etc/kubernetes -type f | xargs sed -i "s/$OLD/$NEW/"
 
 # Update the kubeconfig file to point to the new IP of the kube-apiserver.
-sed -i "s#${OLD}/24#${NEW}/24#" /root/.kube/config
+sed -i "s#${OLD}#${NEW}#" /root/.kube/config
 
 # Change the VM's private IP address (a reboot should erase our changes).
 sed -i "s#${OLD}/24#${NEW}/24#" /etc/netplan/50-cloud-init.yaml
