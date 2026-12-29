@@ -95,11 +95,6 @@ spec:
     enabled: true
   prometheusCR:
     enabled: false
-  scrapeConfigs:
-    - job_name: otel-collector
-      scrape_interval: 30s
-      static_configs:
-        - targets: ['0.0.0.0:8888']
 ---
 apiVersion: opentelemetry.io/v1beta1
 kind: OpenTelemetryCollector
@@ -120,7 +115,13 @@ spec:
         protocols:
           grpc: {}
           http: {}
-      prometheus: {}
+      prometheus:
+        config:
+          scrape_configs:
+            - job_name: otel-collector
+              scrape_interval: 30s
+              static_configs:
+                - targets: ['0.0.0.0:8888']
     exporters:
       debug: {}
     service:
