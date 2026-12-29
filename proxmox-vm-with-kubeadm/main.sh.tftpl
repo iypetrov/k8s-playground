@@ -106,7 +106,8 @@ helm install cilium cilium/cilium \
     --set operator.replicas=1 \
     --set ipam.mode=kubernetes \
     --set hubble.relay.enabled=true \
-    --set hubble.ui.enabled=true
+    --set hubble.ui.enabled=true \
+    --set 'policyCIDRMatchMode={nodes}'
 
 CILIUM_CLI_VERSION=$(curl -s https://raw.githubusercontent.com/cilium/cilium-cli/main/stable.txt)
 CILIUM_ARCH=$(dpkg --print-architecture)
