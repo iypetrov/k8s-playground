@@ -52,7 +52,8 @@
               ];
 
               # QEMU guest agent so Proxmox shows the DHCP-assigned IP and can shut
-              # the VM down gracefully. The VM resource must also set agent.enabled = true.
+              # the VM down gracefully. The Proxmox VM resource must also set i
+              # agent.enabled = true.
               services.qemuGuest.enable = true;
 
               # The qcow image is small; grow the root partition/filesystem to fill
