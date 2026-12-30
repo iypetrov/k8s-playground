@@ -2,9 +2,11 @@
   description = "Plain NixOS base VM image (qcow2) for Proxmox, built via nixos-generators";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.05";
+    # Pinned to exact commits (nixos-25.05 branch snapshot) so the image's
+    # package set is frozen without a flake.lock. Bump by editing these SHAs.
+    nixpkgs.url = "github:NixOS/nixpkgs/ac62194c3917d5f474c1a844b6fd6da2db95077d";
     nixos-generators = {
-      url = "github:nix-community/nixos-generators";
+      url = "github:nix-community/nixos-generators/8946737ff703382fda7623b9fab071d037e897d5";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

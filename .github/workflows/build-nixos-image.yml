@@ -28,7 +28,7 @@ jobs:
         run: |
           name="${GITHUB_REF_NAME:-nixos-$(date +%y-%m)}"
           case "$name" in nixos-*) ;; *) name="nixos-$(date +%y-%m)" ;; esac
-          nix run nixpkgs#qemu-utils -- qemu-img convert -c -O qcow2 \
+          nix shell nixpkgs#qemu-utils -c qemu-img convert -c -O qcow2 \
             result/nixos.qcow2 "${name}.qcow2"
           ls -lh result/nixos.qcow2 "${name}.qcow2"
 
