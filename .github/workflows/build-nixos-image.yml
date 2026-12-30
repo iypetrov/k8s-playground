@@ -1,0 +1,41 @@
+---
+name: build-nixos-image
+
+on:
+  push:
+    tags:
+      - "nixos-*"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: proxmox-vm-with-nixos
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Build qcow image
+        run: nix build .#qcow --print-build-logs
+
+      - name: Rename image to dated artifact
+        run: |
+          name="${GITHUB_REF_NAME:-nixos-$(date +%y-%m)}"
+          case "$name" in nixos-*) ;; *) name="nixos-$(date +%y-%m)" ;; esac
+          install -m 0644 result/nixos.qcow2 "${name}.qcow2"
+          sha256sum "${name}.qcow2" | tee "${name}.qcow2.sha256"
+          ls -lh "${name}.qcow2"
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            proxmox-vm-with-nixos/nixos-*.qcow2
+            proxmox-vm-with-nixos/nixos-*.qcow2.sha256
+          fail_on_unmatched_files: true
+          generate_release_notes: true
